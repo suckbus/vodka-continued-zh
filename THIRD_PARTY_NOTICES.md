@@ -1,15 +1,15 @@
 # Third-party notices
 
-This project is a community Simplified Chinese localization (derivative work) of the Vodka Continued 1.1.4 in-game overlay, distributed under GPL-3.0-or-later (see `LICENSE`).
+This project is a community Simplified Chinese localization (derivative work) of the Vodka Continued in-game overlay, distributed under GPL-3.0-or-later (see `LICENSE`).
 
 ## VODKA / Vodka Continued
 
 - Upstream projects: VODKA and its Vodka Continued branch (GPL-3.0-or-later).
-- The patch under `v1.1.4/` applies to upstream tag `vodka-continued-1.1.4`; upstream copyright belongs to skuza, the Vodka Continued branch maintainer, and their contributors.
+- The patches under `v1.1.4/` and `v1.1.5/` apply to upstream tags `vodka-continued-1.1.4` / `vodka-continued-1.1.5`; upstream copyright belongs to skuza, the Vodka Continued branch maintainer, and their contributors.
 
 ## Fonts
 
-- **Noto Sans SC** subset (`NotoSansSC.ttf`, embedded in the v1.1.4 patch and binaries): SIL Open Font License 1.1, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc).
+- **Noto Sans SC** subset (`NotoSansSC.ttf`, embedded in the v1.1.4 / v1.1.5 patches and binaries): SIL Open Font License 1.1, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosanssc).
 - **Archivo** (`web/fonts/` in the upstream project): SIL Open Font License 1.1, from the upstream repository.
 
 ## Build tools

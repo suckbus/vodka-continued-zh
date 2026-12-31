@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# 从官方源码 + 本仓库补丁重建 Vodka Continued 1.1.4 覆盖层汉化版（Windows x64）
+# 从官方源码 + 本仓库补丁重建 Vodka Continued 覆盖层汉化版（Windows x64）
 #
 # 用法：
+#   bash build.sh 1.1.5 [源码目录]
 #   bash build.sh 1.1.4 [源码目录]
 #
-# 源码目录默认为 .build/vodka-continued-1.1.4（已被 .gitignore 忽略），需自备对应版本（tag）的源码：
+# 源码目录默认为 .build/vodka-continued-<版本>（已被 .gitignore 忽略），需自备对应版本（tag）的源码：
 #   将已克隆/解压的源码目录作为第二个参数传入，或设置 VODKA_UPSTREAM_URL 让脚本自动 git clone 对应 tag；
 #   未打过补丁会 git apply --binary 补丁；已打过补丁则直接增量编译（保留 target/，约 5–7 分钟）。
 #
@@ -12,7 +13,7 @@
 #   VODKA_UPSTREAM_URL   自备可用的 Vodka Continued 源码仓库地址（源码目录不存在时才会用它克隆对应 tag）
 #   VODKA_RUST_TOOLCHAIN 覆盖 rust-toolchain.toml 锁定的版本，如 stable
 #   RUSTFLAGS            主程序默认 "-C target-cpu=x86-64-v3"，可覆盖为 "-C target-cpu=native" 等
-#   VODKA_BUILD_ID       嵌入 exe 的构建标记；默认官方 1.1.4 标记 0209b943fd2b-20261229171539
+#   VODKA_BUILD_ID       嵌入 exe 的构建标记；默认嵌入对应版本的官方构建标记
 #   DXC                  dxc.exe 路径；未设置时自动在 Windows Kits\10\bin 下查找
 #
 # 依赖：Git、Rust（rustup）、VS 2022 Build Tools（C++ x64）、Windows SDK（含 dxc.exe）、PowerShell。
@@ -20,8 +21,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 VER="${1:-}"
-if [ "$VER" != "1.1.4" ]; then
-  echo "用法：bash build.sh <1.1.4> [源码目录]" >&2
+if [ "$VER" != "1.1.5" ] && [ "$VER" != "1.1.4" ]; then
+  echo "用法：bash build.sh <1.1.5|1.1.4> [源码目录]" >&2
   exit 2
 fi
 
@@ -30,12 +31,16 @@ PATCH="$ROOT/v$VER/vodka-continued-zh-$VER.patch"
 
 REPO="${2:-$ROOT/.build/vodka-continued-$VER}"
 UPSTREAM="${VODKA_UPSTREAM_URL:-}"
-TAG="vodka-continued-$VER"
+if [ "$VER" = "1.1.5" ]; then
+  TAG="vodka-continued-1.1.5"
+else
+  TAG="vodka-continued-$VER"
+fi
 
 if [ ! -f "$REPO/Cargo.toml" ]; then
   if [ -z "$UPSTREAM" ]; then
     echo "未找到 Vodka Continued $TAG 源码：$REPO" >&2
-    echo "请先将对应 tag 的源码目录作为第二个参数传入：bash build.sh $VER /path/to/vodka-continued-$VER" >&2
+    echo "请先将对应 tag 的源码目录作为第二个参数传入：bash build.sh $VER /path/to/$TAG" >&2
     echo "或设置 VODKA_UPSTREAM_URL 为可用的 Vodka Continued 源码仓库地址后重试。" >&2
     exit 1
   fi
@@ -59,10 +64,14 @@ if [ -n "${VODKA_RUST_TOOLCHAIN:-}" ]; then
   export RUSTUP_TOOLCHAIN="$VODKA_RUST_TOOLCHAIN"
 fi
 export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=x86-64-v3}"
-# Vodka Continued 1.1.4 启动器严格校验 12位hex-14位时间戳 构建标记（不匹配会弹 custom/dev 警告）。
-# 默认嵌入官方 1.1.4 发布版构建标记使启动器识别为同一构建；需要自定义标记时可显式传入 VODKA_BUILD_ID 覆盖。
+# 启动器严格校验 12位hex-14位时间戳 构建标记（不匹配会弹 custom/dev 警告）。
+# 默认嵌入对应官方发布版构建标记使启动器识别为同一构建；需要自定义标记时可显式传入 VODKA_BUILD_ID 覆盖。
 if [ -z "${VODKA_BUILD_ID:-}" ]; then
-  export VODKA_BUILD_ID="0209b943fd2b-20261229171539"
+  if [ "$VER" = "1.1.5" ]; then
+    export VODKA_BUILD_ID="c978c8851fe6-20261230161736"
+  else
+    export VODKA_BUILD_ID="0209b943fd2b-20261229171539"
+  fi
 fi
 export VODKA_BUILD_ID
 
@@ -78,8 +87,9 @@ if [ -z "${DXC:-}" ]; then
 fi
 [ -n "${DXC:-}" ] && export DXC
 
-# 1.1.4 构建需要 FidelityFX SDK v2.4.0 的帧生成源码（scripts/fetch-ffx.ps1 首次构建时下载）
-if [ ! -d "$REPO/target/ffx-fg-v2.4.0/stock" ]; then
+# 1.1.4 / 1.1.5 构建需要 FidelityFX SDK v2.4.0 的帧生成源码（scripts/fetch-ffx.ps1 首次构建时下载）
+# 注意检查具体文件而不是 stock 目录：build.rs 在缺文件时也会创建空的 stock 目录。
+if [ ! -f "$REPO/target/ffx-fg-v2.4.0/stock/Kits/FidelityFX/api/internal/gpu/ffx_core_hlsl.h" ]; then
   echo "==> 获取 FidelityFX SDK v2.4.0 帧生成源码"
   powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-ffx.ps1 || \
     echo "警告：fetch-ffx.ps1 失败（需要网络），构建将缺少 FSR 3.1 帧生成修复补丁。" >&2
